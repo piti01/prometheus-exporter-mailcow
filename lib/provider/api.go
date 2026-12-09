@@ -9,11 +9,11 @@ import (
 
 type ApiMeta struct{}
 
-func (self ApiMeta) Name() string {
+func (ApiMeta) Name() string {
 	return "ApiMeta"
 }
 
-func (self ApiMeta) Provide(api mailcowApi.MailcowApiClient) ([]prometheus.Collector, error) {
+func (ApiMeta) Provide(api mailcowApi.MailcowApiClient) ([]prometheus.Collector, error) {
 	responseTime := prometheus.NewGaugeVec(prometheus.GaugeOpts{
 		Name:        "mailcow_api_response_time",
 		Help:        "Response time of the API in milliseconds (1/1000s of a second)",
