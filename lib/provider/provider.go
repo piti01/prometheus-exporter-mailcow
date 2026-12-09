@@ -25,6 +25,7 @@ func AllProviders() []Provider {
 		Container{},
 		Rspamd{},
 		Domain{},
+		NewMailFlow(),
 		ApiMeta{},
 	}
 }

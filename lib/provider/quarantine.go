@@ -66,6 +66,7 @@ func (quarantine Quarantine) Provide(api mailcowApi.MailcowApiClient) ([]prometh
 	virus := make(map[string]int)
 	notVirus := make(map[string]int)
 	for _, q := range body {
+		q.Recipient = NormalizeAddress(q.Recipient)
 		if _, ok := virus[q.Recipient]; !ok {
 			virus[q.Recipient] = 0
 		}

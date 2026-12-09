@@ -2,7 +2,7 @@ module github.com/mailcow/prometheus-exporter
 
 go 1.21
 
-toolchain go1.23.3
+toolchain go1.27.4
 
 require github.com/prometheus/client_golang v1.21.1
 

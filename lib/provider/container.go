@@ -51,8 +51,8 @@ func (container Container) Provide(api mailcowApi.MailcowApiClient) ([]prometheu
 			return []prometheus.Collector{}, err
 		}
 
-		running.WithLabelValues(item.Container, item.Image).Set(isRunning)
-		startTime.WithLabelValues(item.Container, item.Image).Set(float64(t.Unix()))
+		running.WithLabelValues(SanitizeLabel(item.Container), SanitizeLabel(item.Image)).Set(isRunning)
+		startTime.WithLabelValues(SanitizeLabel(item.Container), SanitizeLabel(item.Image)).Set(float64(t.Unix()))
 	}
 
 	return collectors, nil

@@ -95,14 +95,14 @@ func (domain Domain) Provide(api mailcowApi.MailcowApiClient) ([]prometheus.Coll
 			return collectors, err
 		}
 
-		active.WithLabelValues(d.Domain).Set(valueActive)
-		mailboxes.WithLabelValues(d.Domain).Set(valueMailboxes)
-		maxMailboxes.WithLabelValues(d.Domain).Set(valueMaxMailboxes)
-		aliases.WithLabelValues(d.Domain).Set(valueAliases)
-		maxAliases.WithLabelValues(d.Domain).Set(valueMaxAliases)
-		quotaAllowed.WithLabelValues(d.Domain).Set(valueQuota)
-		quotaUsed.WithLabelValues(d.Domain).Set(valueQuotaUsed)
-		messages.WithLabelValues(d.Domain).Set(valueMessages)
+		active.WithLabelValues(SanitizeLabel(d.Domain)).Set(valueActive)
+		mailboxes.WithLabelValues(SanitizeLabel(d.Domain)).Set(valueMailboxes)
+		maxMailboxes.WithLabelValues(SanitizeLabel(d.Domain)).Set(valueMaxMailboxes)
+		aliases.WithLabelValues(SanitizeLabel(d.Domain)).Set(valueAliases)
+		maxAliases.WithLabelValues(SanitizeLabel(d.Domain)).Set(valueMaxAliases)
+		quotaAllowed.WithLabelValues(SanitizeLabel(d.Domain)).Set(valueQuota)
+		quotaUsed.WithLabelValues(SanitizeLabel(d.Domain)).Set(valueQuotaUsed)
+		messages.WithLabelValues(SanitizeLabel(d.Domain)).Set(valueMessages)
 	}
 
 	return collectors, nil

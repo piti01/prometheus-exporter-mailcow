@@ -30,21 +30,36 @@ interface and navigating to 'Access > API'.
 ![Visualization of where to find the API Key](./.readme/api-key.png)
 
 
-Because this exporter provides sensitive information, it provides a couple of methods protecting access
-to the endpoint. By default, accessing the endpoints is only allowed by providing the same API-Key as
-used for the exporter (`--api-key` / `MAILCOW_EXPORTER_API_KEY`) as a `?token=YOUR_APIKEY-HERE` URL
-parameter. It is recommended however, to manually set a token that is different from the API-Key using
-`--security-token` / `MAILCOW_EXPORTER_SECURITY_TOKEN`. In order to use token based authentication in
-prometheus, use the following config:
+Because this exporter provides sensitive information, access to `/metrics` is protected by a token.
+Set a **separate, random** token (e.g. `openssl rand -hex 32`) with `--security-token` /
+`MAILCOW_EXPORTER_SECURITY_TOKEN`. If no token is set, the mailcow API key is reused – then anybody who can
+read the Prometheus configuration or a reverse proxy access log holds an admin API key.
+
+Send the token in the `Authorization` header. Tokens in the URL (`?token=...`) still work for compatibility,
+but end up in access logs; disable them with `MAILCOW_EXPORTER_SECURITY_ALLOW_QUERY_TOKEN=0`.
 
 ```yaml
 scrape_configs:
   - job_name: 'mailcow'
+    scheme: https
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/mailcow-exporter.token   # chmod 0400, owned by prometheus
     static_configs:
-      - targets: [ 'mailcow_exporter:9099' ]
-    params:
-      token: [ 'YOUR-APIKEY-HERE' ]
+      - targets: [ 'mail.example.org:443' ]
 ```
+
+Security notes:
+
+* Use a **read-only** mailcow API key and restrict it to the IP of the exporter in mailcow
+  ('System > Configuration > Access > API').
+* Pass secrets via environment variables or a secrets file, not as CLI flags (visible in `ps`).
+  Secrets are never printed in the startup log.
+* The exporter does not follow redirects to other hosts or from HTTPS to HTTP, so the API key cannot leak via a redirect.
+* API responses are capped at 64 MiB and requests time out after 30 s. Scrapes are serialized.
+* All label values derived from mail data are sanitized (invalid UTF-8, control characters, length),
+  so a crafted address cannot break scrapes.
+* The container runs as an unprivileged user. To serve HTTPS directly, set `--tls-cert` and `--tls-key`.
 
 #### Disable Access Protection (not recommended)
 
@@ -61,9 +76,69 @@ the exporter in non-public networks.
 | `MAILCOW_EXPORTER_API_KEY`                            | `--api-key`                                     | [required]    | API Key to use when accessing the mailcow API                                                |
 | `MAILCOW_EXPORTER_SCHEME`                             | `--scheme`                                      | `"https"`     | The scheme to use when accessing the API (must be `"http"` or `"https"`)                     |
 | `MAILCOW_EXPORTER_LISTEN`                             | `--listen`                                      | `":9099"`     | The hostname and port to listen on                                                           |
-| `MAILCOW_EXPORTER_SECURITY_TOKEN`                     | `--security-token`                              | `--api-key`   | Token that must be provided through the `?token=...` URL parameter in order to fetch metrics |
+| `MAILCOW_EXPORTER_SECURITY_TOKEN`                     | `--security-token`                              | `--api-key`   | Token that must be provided (Bearer header or `?token=`) in order to fetch metrics           |
+| `MAILCOW_EXPORTER_SECURITY_ALLOW_QUERY_TOKEN`         | `--security-allow-query-token`                  | `"1"`         | Accept the token as URL parameter. Set to `0` to only accept the `Authorization` header       |
+| `MAILCOW_EXPORTER_TLS_CERT` / `MAILCOW_EXPORTER_TLS_KEY` | `--tls-cert` / `--tls-key`                   | –             | Serve HTTPS directly                                                                         |
 | `MAILCOW_EXPORTER_SECURITY_DISABLE_ACCESS_PROTECTION` | `--security-insecure-disable-access-protection` | `"0"`         | Disables authentication                                                                      |
 | `MAILCOW_EXPORTER_ACTIVE_PROVIDERS`                   | `--providers`                                   | All providers | Allows enabling only a subset of metrics providers. May be useful for large installations    |
+| `MAILCOW_EXPORTER_MAILFLOW_WINDOW`                    | `--mailflow-window`                             | `"72h"`       | Sliding window for `mailcow_mailflow_window_*` / `mailcow_mailflow_top_*` (1h–744h)         |
+| `MAILCOW_EXPORTER_MAILFLOW_POLL_INTERVAL`             | `--mailflow-poll-interval`                      | `"60s"`       | How often the logs are read (15s–1h)                                                         |
+| `MAILCOW_EXPORTER_MAILFLOW_TOPK`                      | `--mailflow-topk`                               | `"5"`         | Entries per top list, `0` disables lists that contain addresses                              |
+| `MAILCOW_EXPORTER_MAILFLOW_ADDRESS_MODE`              | `--mailflow-address-mode`                       | `"full"`      | `full`, `mask` (`j***@example.org`) or `domain` (`example.org`)                              |
+| `MAILCOW_EXPORTER_MAILFLOW_MAX_EVENTS`                | `--mailflow-max-events`                         | `"200000"`    | Memory bound: events kept per type                                                           |
+| `MAILCOW_EXPORTER_MAILFLOW_POSTFIX_LINES`             | `--mailflow-postfix-lines`                      | `"2000"`      | Postfix log lines per poll (first poll: up to 10000)                                         |
+| `MAILCOW_EXPORTER_MAILFLOW_RSPAMD_ROWS`               | `--mailflow-rspamd-rows`                        | `"1000"`      | Rspamd history rows per poll                                                                 |
+
+### MailFlow provider
+
+mailcow keeps the postfix log, the rspamd history and the ratelimit log only in small ring buffers
+(by default 9999 postfix lines and 1000 rspamd history rows). The `MailFlow` provider therefore reads these logs
+in the background, removes duplicates and keeps both counters and a sliding window (default 72h):
+
+| Metric | Meaning |
+|---|---|
+| `mailcow_mailflow_deliveries_total{direction,status}` | Delivery attempts per recipient since exporter start. `direction`: `inbound` (LMTP into a mailbox), `outbound` (remote SMTP), `other`; `status`: `sent`, `bounced`, `deferred`, `expired`. Use `increase(...[3d])` |
+| `mailcow_mailflow_window_deliveries{direction,status}` | Same, but counted within the window, including log entries from before the exporter start |
+| `mailcow_mailflow_scanned_total` / `mailcow_mailflow_window_scanned{direction,action}` | Messages scanned by rspamd. `outbound` = sent by an authenticated user. Outbound `reject`/`add header` usually means a compromised account |
+| `mailcow_mailflow_smtp_rejects_total` / `..._window_smtp_rejects{reason}` | SMTP rejects by coarse reason (`unknown_recipient`, `relay_denied`, `dnsbl`, `milter`, ...) |
+| `mailcow_mailflow_sasl_auth_failures_total` / `..._window_sasl_auth_failures` | Failed SMTP AUTH attempts (brute force indicator) |
+| `mailcow_mailflow_sasl_logins_total` / `..._window_sasl_logins` | Authenticated SMTP sessions |
+| `mailcow_mailflow_ratelimited_total` / `..._window_ratelimited` | Messages hitting a mailcow ratelimit |
+| `mailcow_mailflow_top_senders{direction,sender}` | Top-K senders in the window (outbound: authenticated account) |
+| `mailcow_mailflow_top_recipients{direction,recipient}` | Top-K recipients in the window |
+| `mailcow_mailflow_top_sasl_users{user}` | Accounts with most authenticated SMTP sessions |
+| `mailcow_mailflow_top_sasl_users_unique_ips{user}` | Accounts logging in from the most distinct IPs (IPs themselves are never exported) |
+| `mailcow_mailflow_top_ratelimited{user}` | Accounts/senders hitting ratelimits most often |
+| `mailcow_mailflow_coverage_seconds{source}` | How much of the window is really covered by data. Less than `mailcow_mailflow_window_seconds` means the exporter has not run long enough yet |
+| `mailcow_mailflow_log_gaps_total{source}` | Polls where entries were probably lost because the ring buffer rotated too fast. Lower the poll interval or raise `LOG_LINES` in `mailcow.conf` |
+| `mailcow_mailflow_poll_success{source}` / `mailcow_mailflow_last_poll_success_timestamp_seconds{source}` | Health of the background poller |
+
+Until the first successful poll of a source, its window metrics are **absent** (not 0), so dashboards can show
+"unknown". Top lists contain personal data (mail addresses); reduce them with
+`MAILCOW_EXPORTER_MAILFLOW_ADDRESS_MODE=mask|domain` or disable them with `MAILCOW_EXPORTER_MAILFLOW_TOPK=0`
+if required by your privacy policy (GDPR).
+## Building
+
+The easiest way is to let GitHub build the image: every push and pull request runs
+`.github/workflows/docker-image.yml`:
+
+1. **Lint & vulnerability check** – `gofmt`, `go vet`, `staticcheck`, `govulncheck`
+2. **Tests** with the race detector
+3. **Container image** for `linux/amd64` and `linux/arm64` (with SBOM and provenance).
+   It is pushed to `ghcr.io/<owner>/<repo>` only for `main` (tag `dev-main`) and for version tags
+   (`2.2.0` → tags `2.2.0`, `2.2`, `2`). Pull requests only build.
+
+Locally the same steps are available via `make` (Go and Docker required):
+
+```bash
+make check    # lint + govulncheck + tests
+make docker   # docker build -t mailcow-prometheus-exporter:local .
+```
+
+The image is based on `scratch` (no operating system, runs as user `nobody`), so there are no OS packages
+to patch. Dependabot (`.github/dependabot.yml`) proposes updates for Go modules, GitHub Actions and the
+builder image weekly.
+
 ## Example metrics
 
 ```

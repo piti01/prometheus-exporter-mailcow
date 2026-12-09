@@ -1,0 +1,5312 @@
+{
+ "uid": "mailcow-overview",
+ "title": "Mailcow – Übersicht",
+ "tags": [
+  "mailcow",
+  "mail"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 41,
+ "editable": true,
+ "graphTooltip": 1,
+ "refresh": "1m",
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "description": "Status, Nutzung, Rspamd und System des Mailservers. UNKNOWN (lila) = keine Daten von der Quelle.",
+ "templating": {
+  "list": [
+   {
+    "name": "node",
+    "label": "Mailcow (Prometheus)",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "bfcfia3l46gaob"
+    },
+    "query": {
+     "qryType": 1,
+     "query": "label_values(mailcow_api_success,instance)",
+     "refId": "PrometheusVariableQueryEditor-VariableQuery"
+    },
+    "definition": "label_values(mailcow_api_success,instance)",
+    "refresh": 1,
+    "includeAll": false,
+    "multi": false,
+    "current": {
+     "text": "mail.gammahost.de:443",
+     "value": "mail.gammahost.de:443"
+    },
+    "sort": 1
+   },
+   {
+    "name": "icinga_host",
+    "label": "Host (Icinga)",
+    "type": "query",
+    "datasource": {
+     "type": "influxdb",
+     "uid": "000000001"
+    },
+    "query": "SHOW TAG VALUES FROM \"imap\" WITH KEY = \"hostname\"",
+    "definition": "SHOW TAG VALUES FROM \"imap\" WITH KEY = \"hostname\"",
+    "refresh": 1,
+    "includeAll": false,
+    "multi": false,
+    "current": {
+     "text": "mail.srv.gammahost.net",
+     "value": "mail.srv.gammahost.net"
+    },
+    "sort": 1
+   }
+  ]
+ },
+ "annotations": {
+  "list": []
+ },
+ "links": [
+  {
+   "title": "Mailcow (alt)",
+   "type": "link",
+   "url": "/grafana/d/aEtQVV4Va/mailcow",
+   "icon": "dashboard"
+  }
+ ],
+ "panels": [
+  {
+   "id": 1,
+   "type": "row",
+   "title": "Status jetzt",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "panels": []
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Gesamtstatus",
+   "description": "ALLES OK, wenn der Exporter erreichbar ist, alle Container laufen und IMAP (<1 s), SMTP (<8 s), Submission (<3 s) und die mailcow-Weboberfläche (<2 s) in den letzten 5 Minuten geantwortet haben. UNKNOWN: mindestens eine Quelle liefert keine Daten.",
+   "gridPos": {
+    "x": 0,
+    "y": 1,
+    "w": 6,
+    "h": 8
+   },
+   "datasource": {
+    "type": "datasource",
+    "uid": "-- Mixed --"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "max(up{job=\"mailcow\",instance=\"$node\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code",
+     "hide": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "B",
+     "expr": "min(mailcow_container_running{instance=\"$node\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code",
+     "hide": true
+    },
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "C",
+     "query": "SELECT last(\"value\") FROM \"imap\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series",
+     "alias": "ok",
+     "hide": true
+    },
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "D",
+     "query": "SELECT last(\"value\") FROM \"smtp\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND \"service\" = 'smtp' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series",
+     "alias": "ok",
+     "hide": true
+    },
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "E",
+     "query": "SELECT last(\"value\") FROM \"smtp_auth\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series",
+     "alias": "ok",
+     "hide": true
+    },
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "F",
+     "query": "SELECT last(\"value\") FROM \"http\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND \"service\" = 'mailcowUI_Reachability_IPv4' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series",
+     "alias": "ok",
+     "hide": true
+    },
+    {
+     "datasource": {
+      "type": "__expr__",
+      "uid": "__expr__"
+     },
+     "refId": "RC",
+     "type": "reduce",
+     "expression": "C",
+     "reducer": "last",
+     "settings": {
+      "mode": "dropNN"
+     },
+     "hide": true
+    },
+    {
+     "datasource": {
+      "type": "__expr__",
+      "uid": "__expr__"
+     },
+     "refId": "RD",
+     "type": "reduce",
+     "expression": "D",
+     "reducer": "last",
+     "settings": {
+      "mode": "dropNN"
+     },
+     "hide": true
+    },
+    {
+     "datasource": {
+      "type": "__expr__",
+      "uid": "__expr__"
+     },
+     "refId": "RE",
+     "type": "reduce",
+     "expression": "E",
+     "reducer": "last",
+     "settings": {
+      "mode": "dropNN"
+     },
+     "hide": true
+    },
+    {
+     "datasource": {
+      "type": "__expr__",
+      "uid": "__expr__"
+     },
+     "refId": "RF",
+     "type": "reduce",
+     "expression": "F",
+     "reducer": "last",
+     "settings": {
+      "mode": "dropNN"
+     },
+     "hide": true
+    },
+    {
+     "datasource": {
+      "type": "__expr__",
+      "uid": "__expr__"
+     },
+     "refId": "STATUS",
+     "type": "math",
+     "expression": "($A == 1) * ($B == 1) * ($RC < 1) * ($RD < 8) * ($RE < 3) * ($RF < 2)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "red"
+       },
+       {
+        "value": 1,
+        "color": "green"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      },
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "STÖRUNG",
+         "color": "red",
+         "index": 1
+        },
+        "1": {
+         "text": "ALLES OK",
+         "color": "green",
+         "index": 2
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto",
+    "text": {
+     "valueSize": 40
+    }
+   },
+   "timeFrom": "5m",
+   "hideTimeOverride": true
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Exporter",
+   "description": "Prometheus erreicht den mailcow-Exporter.",
+   "gridPos": {
+    "x": 6,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "max(up{job=\"mailcow\",instance=\"$node\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "red"
+       },
+       {
+        "value": 1,
+        "color": "green"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      },
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "DOWN",
+         "color": "red",
+         "index": 1
+        },
+        "1": {
+         "text": "UP",
+         "color": "green",
+         "index": 2
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Container",
+   "description": "Anzahl gestoppter mailcow-Container (Details in der Zeile 'Container' unten).",
+   "gridPos": {
+    "x": 9,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(1 - mailcow_container_running{instance=\"$node\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "suffix: gestoppt",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 1,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      },
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "alle laufen",
+         "color": "green",
+         "index": 3
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 5,
+   "type": "stat",
+   "title": "Mail-Queue",
+   "description": "Mails in der Postfix-Queue (deferred, hold, ...). 0 = leer.",
+   "gridPos": {
+    "x": 12,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(mailcow_mailq{instance=\"$node\"}) or on() (0 * ((max(mailcow_exporter_success{instance=\"$node\",provider=\"provider.Mailq\"})) == 1))",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 10,
+        "color": "orange"
+       },
+       {
+        "value": 50,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 6,
+   "type": "stat",
+   "title": "IMAP",
+   "description": "Antwortzeit des IMAP-Checks (Icinga). Normal ~0,02 s; orange ab 0.25 s, rot ab 1 s.",
+   "gridPos": {
+    "x": 15,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT last(\"value\") FROM \"imap\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 0.25,
+        "color": "orange"
+       },
+       {
+        "value": 1,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   },
+   "timeFrom": "5m",
+   "hideTimeOverride": true
+  },
+  {
+   "id": 7,
+   "type": "stat",
+   "title": "SMTP (25)",
+   "description": "Antwortzeit des SMTP-Checks (Icinga). Schwankt wegen der postscreen-Begrüßungsverzögerung (P99 ~3,5 s); orange ab 4 s, rot ab 8 s.",
+   "gridPos": {
+    "x": 18,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT last(\"value\") FROM \"smtp\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND \"service\" = 'smtp' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 4,
+        "color": "orange"
+       },
+       {
+        "value": 8,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   },
+   "timeFrom": "5m",
+   "hideTimeOverride": true
+  },
+  {
+   "id": 8,
+   "type": "stat",
+   "title": "Submission",
+   "description": "Antwortzeit des SMTP-AUTH-Checks (Icinga). Normal ~0,03 s; orange ab 1 s, rot ab 3 s.",
+   "gridPos": {
+    "x": 21,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT last(\"value\") FROM \"smtp_auth\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 1,
+        "color": "orange"
+       },
+       {
+        "value": 3,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   },
+   "timeFrom": "5m",
+   "hideTimeOverride": true
+  },
+  {
+   "id": 9,
+   "type": "stat",
+   "title": "Web-UI IPv4",
+   "description": "HTTP-Antwortzeit (mailcowUI_Reachability_IPv4, Icinga). Normal ~0,05 s; orange ab 0.5 s, rot ab 2 s.",
+   "gridPos": {
+    "x": 6,
+    "y": 5,
+    "w": 3,
+    "h": 4
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT last(\"value\") FROM \"http\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND \"service\" = 'mailcowUI_Reachability_IPv4' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 0.5,
+        "color": "orange"
+       },
+       {
+        "value": 2,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   },
+   "timeFrom": "5m",
+   "hideTimeOverride": true
+  },
+  {
+   "id": 10,
+   "type": "stat",
+   "title": "Web-UI IPv6",
+   "description": "HTTP-Antwortzeit (mailcowUI_Reachability_IPv6, Icinga). Normal ~0,05 s; orange ab 0.5 s, rot ab 2 s.",
+   "gridPos": {
+    "x": 9,
+    "y": 5,
+    "w": 3,
+    "h": 4
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT last(\"value\") FROM \"http\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND \"service\" = 'mailcowUI_Reachability_IPv6' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 0.5,
+        "color": "orange"
+       },
+       {
+        "value": 2,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   },
+   "timeFrom": "5m",
+   "hideTimeOverride": true
+  },
+  {
+   "id": 11,
+   "type": "stat",
+   "title": "SOGo IPv4",
+   "description": "HTTP-Antwortzeit (SOGo_Reachability_IPv4, Icinga). Normal ~0,05 s; orange ab 0.5 s, rot ab 2 s.",
+   "gridPos": {
+    "x": 12,
+    "y": 5,
+    "w": 3,
+    "h": 4
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT last(\"value\") FROM \"http\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND \"service\" = 'SOGo_Reachability_IPv4' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 0.5,
+        "color": "orange"
+       },
+       {
+        "value": 2,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   },
+   "timeFrom": "5m",
+   "hideTimeOverride": true
+  },
+  {
+   "id": 12,
+   "type": "stat",
+   "title": "SOGo IPv6",
+   "description": "HTTP-Antwortzeit (SOGo_Reachability_IPv6, Icinga). Normal ~0,05 s; orange ab 0.5 s, rot ab 2 s.",
+   "gridPos": {
+    "x": 15,
+    "y": 5,
+    "w": 3,
+    "h": 4
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT last(\"value\") FROM \"http\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND \"service\" = 'SOGo_Reachability_IPv6' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 0.5,
+        "color": "orange"
+       },
+       {
+        "value": 2,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   },
+   "timeFrom": "5m",
+   "hideTimeOverride": true
+  },
+  {
+   "id": 13,
+   "type": "stat",
+   "title": "MailFlow",
+   "description": "Liest der Exporter (MailFlow-Provider) Postfix-Log, Rspamd-History und Ratelimit-Log? UNKNOWN, solange der erweiterte Exporter nicht ausgerollt ist.",
+   "gridPos": {
+    "x": 18,
+    "y": 5,
+    "w": 3,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "min(mailcow_mailflow_poll_success{instance=\"$node\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "red"
+       },
+       {
+        "value": 1,
+        "color": "green"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      },
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "FEHLER",
+         "color": "red",
+         "index": 1
+        },
+        "1": {
+         "text": "OK",
+         "color": "green",
+         "index": 2
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 14,
+   "type": "stat",
+   "title": "Uptime (min.)",
+   "description": "Laufzeit des zuletzt (neu) gestarteten mailcow-Containers. Orange: Neustart in der letzten Stunde.",
+   "gridPos": {
+    "x": 21,
+    "y": 5,
+    "w": 3,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "time() - max(mailcow_container_start{instance=\"$node\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "orange"
+       },
+       {
+        "value": 3600,
+        "color": "green"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 15,
+   "type": "timeseries",
+   "title": "Antwortzeiten",
+   "description": "Antwortzeiten der Icinga-Checks gegen den Mailserver.",
+   "gridPos": {
+    "x": 0,
+    "y": 9,
+    "w": 24,
+    "h": 7
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT mean(\"value\") FROM \"imap\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND $timeFilter GROUP BY time($__interval) fill(null)",
+     "rawQuery": true,
+     "resultFormat": "time_series",
+     "alias": "IMAP"
+    },
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "B",
+     "query": "SELECT mean(\"value\") FROM \"smtp\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"service\" = 'smtp' AND \"metric\" = 'time' AND $timeFilter GROUP BY time($__interval) fill(null)",
+     "rawQuery": true,
+     "resultFormat": "time_series",
+     "alias": "SMTP"
+    },
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "C",
+     "query": "SELECT mean(\"value\") FROM \"smtp_auth\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND $timeFilter GROUP BY time($__interval) fill(null)",
+     "rawQuery": true,
+     "resultFormat": "time_series",
+     "alias": "Submission"
+    },
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "D",
+     "query": "SELECT mean(\"value\") FROM \"http\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'time' AND $timeFilter GROUP BY time($__interval), \"service\" fill(null)",
+     "rawQuery": true,
+     "resultFormat": "time_series",
+     "alias": "$tag_service"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "axisBorderShow": false,
+      "barAlignment": 0,
+      "lineInterpolation": "linear"
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 16,
+   "type": "row",
+   "title": "Nutzung – letzte 3 Tage",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 16
+   },
+   "panels": []
+  },
+  {
+   "id": 17,
+   "type": "stat",
+   "title": "Ausgang zugestellt",
+   "description": "Zustellungen an externe Server (status=sent), pro Empfänger.",
+   "gridPos": {
+    "x": 0,
+    "y": 17,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(mailcow_mailflow_window_deliveries{instance=\"$node\",direction=\"outbound\",status=\"sent\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 18,
+   "type": "stat",
+   "title": "Eingang zugestellt",
+   "description": "Zustellungen in lokale Postfächer (LMTP, status=sent), pro Empfänger.",
+   "gridPos": {
+    "x": 4,
+    "y": 17,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(mailcow_mailflow_window_deliveries{instance=\"$node\",direction=\"inbound\",status=\"sent\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 19,
+   "type": "stat",
+   "title": "Bounces",
+   "description": "Endgültig abgewiesene Zustellungen.",
+   "gridPos": {
+    "x": 8,
+    "y": 17,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(mailcow_mailflow_window_deliveries{instance=\"$node\",status=\"bounced\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 20,
+        "color": "orange"
+       },
+       {
+        "value": 100,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 20,
+   "type": "stat",
+   "title": "Zurückgestellt",
+   "description": "Zustellversuche mit status=deferred (jeder Versuch zählt).",
+   "gridPos": {
+    "x": 12,
+    "y": 17,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(mailcow_mailflow_window_deliveries{instance=\"$node\",status=\"deferred\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 50,
+        "color": "orange"
+       },
+       {
+        "value": 500,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 21,
+   "type": "stat",
+   "title": "Von Rspamd geprüft",
+   "description": "Alle von Rspamd gescannten Mails (ein- und ausgehend), letzte 3 Tage.",
+   "gridPos": {
+    "x": 16,
+    "y": 17,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(increase(((mailcow_rspamd_scanned{instance=\"$node\"} > 0) + 0)[3d:1m]))",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 22,
+   "type": "stat",
+   "title": "Datenabdeckung",
+   "description": "Wie viel der 3 Tage tatsächlich erfasst ist. Unter 100 %: Der Exporter läuft noch nicht lange genug, die Werte links sind dann zu niedrig.",
+   "gridPos": {
+    "x": 20,
+    "y": 17,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "100 * min(mailcow_mailflow_coverage_seconds{instance=\"$node\",source=~\"postfix|rspamd\"}) / max(mailcow_mailflow_window_seconds{instance=\"$node\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "red"
+       },
+       {
+        "value": 50,
+        "color": "orange"
+       },
+       {
+        "value": 99,
+        "color": "green"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 23,
+   "type": "timeseries",
+   "title": "Mails pro Stunde",
+   "description": "Zustellungen pro Stunde (MailFlow) und Rspamd-Scans pro Stunde.",
+   "gridPos": {
+    "x": 0,
+    "y": 21,
+    "w": 24,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum by (direction) (increase(mailcow_mailflow_deliveries_total{instance=\"$node\",status=\"sent\"}[1h]))",
+     "legendFormat": "zugestellt {{direction}}",
+     "instant": false,
+     "range": true,
+     "editorMode": "code"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "B",
+     "expr": "sum(increase(((mailcow_rspamd_scanned{instance=\"$node\"} > 0) + 0)[1h:1m]))",
+     "legendFormat": "von Rspamd geprüft",
+     "instant": false,
+     "range": true,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "axisBorderShow": false,
+      "barAlignment": 0,
+      "lineInterpolation": "linear"
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "interval": "5m"
+  },
+  {
+   "id": 24,
+   "type": "table",
+   "title": "Top 5 Absender ausgehend (Konten)",
+   "description": "Mails in den letzten 3 Tagen (Rspamd-History). Ausgehend = authentifizierter Benutzer.",
+   "gridPos": {
+    "x": 0,
+    "y": 28,
+    "w": 6,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sort_desc(mailcow_mailflow_top_senders{instance=\"$node\",direction=\"outbound\"}) or on() label_replace(0 * ((max(mailcow_mailflow_poll_success{instance=\"$node\",source=\"rspamd\"})) == 1), \"sender\", \"(keine)\", \"\", \"\") or on() label_replace(vector(0) / 0, \"sender\", \"keine Daten\", \"\", \"\")",
+     "legendFormat": "{{sender}}",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "reduce",
+     "options": {
+      "reducers": [
+       "last"
+      ],
+      "mode": "seriesToRows",
+      "includeTimeField": false
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Last",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "renameByName": {
+       "Field": "Absender",
+       "Last": "Mails"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "custom": {
+      "align": "auto",
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Mails"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "color"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 120
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false,
+     "reducer": [
+      "sum"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 25,
+   "type": "table",
+   "title": "Top 5 Empfänger ausgehend",
+   "description": "Mails in den letzten 3 Tagen (Rspamd-History). Ausgehend = authentifizierter Benutzer.",
+   "gridPos": {
+    "x": 6,
+    "y": 28,
+    "w": 6,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sort_desc(mailcow_mailflow_top_recipients{instance=\"$node\",direction=\"outbound\"}) or on() label_replace(0 * ((max(mailcow_mailflow_poll_success{instance=\"$node\",source=\"rspamd\"})) == 1), \"recipient\", \"(keine)\", \"\", \"\") or on() label_replace(vector(0) / 0, \"recipient\", \"keine Daten\", \"\", \"\")",
+     "legendFormat": "{{recipient}}",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "reduce",
+     "options": {
+      "reducers": [
+       "last"
+      ],
+      "mode": "seriesToRows",
+      "includeTimeField": false
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Last",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "renameByName": {
+       "Field": "Empfänger",
+       "Last": "Mails"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "custom": {
+      "align": "auto",
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Mails"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "color"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 120
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false,
+     "reducer": [
+      "sum"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 26,
+   "type": "table",
+   "title": "Top 5 Absender eingehend",
+   "description": "Mails in den letzten 3 Tagen (Rspamd-History). Ausgehend = authentifizierter Benutzer.",
+   "gridPos": {
+    "x": 12,
+    "y": 28,
+    "w": 6,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sort_desc(mailcow_mailflow_top_senders{instance=\"$node\",direction=\"inbound\"}) or on() label_replace(0 * ((max(mailcow_mailflow_poll_success{instance=\"$node\",source=\"rspamd\"})) == 1), \"sender\", \"(keine)\", \"\", \"\") or on() label_replace(vector(0) / 0, \"sender\", \"keine Daten\", \"\", \"\")",
+     "legendFormat": "{{sender}}",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "reduce",
+     "options": {
+      "reducers": [
+       "last"
+      ],
+      "mode": "seriesToRows",
+      "includeTimeField": false
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Last",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "renameByName": {
+       "Field": "Absender",
+       "Last": "Mails"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "custom": {
+      "align": "auto",
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Mails"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "color"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 120
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false,
+     "reducer": [
+      "sum"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 27,
+   "type": "table",
+   "title": "Top 5 Empfänger eingehend",
+   "description": "Mails in den letzten 3 Tagen (Rspamd-History). Ausgehend = authentifizierter Benutzer.",
+   "gridPos": {
+    "x": 18,
+    "y": 28,
+    "w": 6,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sort_desc(mailcow_mailflow_top_recipients{instance=\"$node\",direction=\"inbound\"}) or on() label_replace(0 * ((max(mailcow_mailflow_poll_success{instance=\"$node\",source=\"rspamd\"})) == 1), \"recipient\", \"(keine)\", \"\", \"\") or on() label_replace(vector(0) / 0, \"recipient\", \"keine Daten\", \"\", \"\")",
+     "legendFormat": "{{recipient}}",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "reduce",
+     "options": {
+      "reducers": [
+       "last"
+      ],
+      "mode": "seriesToRows",
+      "includeTimeField": false
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Last",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "renameByName": {
+       "Field": "Empfänger",
+       "Last": "Mails"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "custom": {
+      "align": "auto",
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Mails"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "color"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 120
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false,
+     "reducer": [
+      "sum"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 28,
+   "type": "row",
+   "title": "Sicherheit & ungewöhnliche Nutzung – letzte 3 Tage",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 35
+   },
+   "panels": []
+  },
+  {
+   "id": 29,
+   "type": "stat",
+   "title": "Spam im Ausgang",
+   "description": "Mails authentifizierter Benutzer, die Rspamd als Spam bewertet hat – typisches Zeichen für ein kompromittiertes Konto.",
+   "gridPos": {
+    "x": 0,
+    "y": 36,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(mailcow_mailflow_window_scanned{instance=\"$node\",direction=\"outbound\",action=~\"reject|soft reject|add header|rewrite subject\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 1,
+        "color": "orange"
+       },
+       {
+        "value": 10,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 30,
+   "type": "stat",
+   "title": "Login-Fehlversuche",
+   "description": "Fehlgeschlagene SMTP-Logins (Brute-Force-Indikator).",
+   "gridPos": {
+    "x": 4,
+    "y": 36,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(mailcow_mailflow_window_sasl_auth_failures{instance=\"$node\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 100,
+        "color": "orange"
+       },
+       {
+        "value": 1000,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 31,
+   "type": "stat",
+   "title": "Ratelimit-Treffer",
+   "description": "Mails, die an ein mailcow-Ratelimit gestoßen sind.",
+   "gridPos": {
+    "x": 8,
+    "y": 36,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(mailcow_mailflow_window_ratelimited{instance=\"$node\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 1,
+        "color": "orange"
+       },
+       {
+        "value": 50,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 32,
+   "type": "stat",
+   "title": "SMTP-Rejects",
+   "description": "Von Postfix abgewiesene Verbindungen/Empfänger.",
+   "gridPos": {
+    "x": 12,
+    "y": 36,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(mailcow_mailflow_window_smtp_rejects{instance=\"$node\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 33,
+   "type": "stat",
+   "title": "Log-Lücken",
+   "description": "Polls, bei denen Log-Einträge vermutlich verloren gingen. >0: Poll-Intervall senken oder LOG_LINES erhöhen.",
+   "gridPos": {
+    "x": 16,
+    "y": 36,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(increase(mailcow_mailflow_log_gaps_total{instance=\"$node\"}[3d]))",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 1,
+        "color": "orange"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 34,
+   "type": "stat",
+   "title": "Quarantäne",
+   "description": "Mails aktuell in Quarantäne.",
+   "gridPos": {
+    "x": 20,
+    "y": 36,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(mailcow_quarantine_count{instance=\"$node\"}) or on() (0 * ((max(mailcow_exporter_success{instance=\"$node\",provider=\"provider.Quarantine\"})) == 1))",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 35,
+   "type": "table",
+   "title": "Konten mit den meisten Login-IPs",
+   "description": "Verschiedene Client-IPs pro Konto bei SMTP-AUTH. Viele IPs = mögliches gekapertes Konto (IPs werden nicht gespeichert).",
+   "gridPos": {
+    "x": 0,
+    "y": 40,
+    "w": 6,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sort_desc(mailcow_mailflow_top_sasl_users_unique_ips{instance=\"$node\"}) or on() label_replace(0 * ((max(mailcow_mailflow_poll_success{instance=\"$node\",source=\"postfix\"})) == 1), \"user\", \"(keine)\", \"\", \"\") or on() label_replace(vector(0) / 0, \"user\", \"keine Daten\", \"\", \"\")",
+     "legendFormat": "{{user}}",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "reduce",
+     "options": {
+      "reducers": [
+       "last"
+      ],
+      "mode": "seriesToRows",
+      "includeTimeField": false
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Last",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "renameByName": {
+       "Field": "Konto",
+       "Last": "IPs"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 5,
+        "color": "orange"
+       },
+       {
+        "value": 10,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "custom": {
+      "align": "auto",
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "IPs"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "color"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 120
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false,
+     "reducer": [
+      "sum"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 36,
+   "type": "table",
+   "title": "Meiste SMTP-Logins",
+   "description": "Authentifizierte SMTP-Sitzungen pro Konto.",
+   "gridPos": {
+    "x": 6,
+    "y": 40,
+    "w": 6,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sort_desc(mailcow_mailflow_top_sasl_users{instance=\"$node\"}) or on() label_replace(0 * ((max(mailcow_mailflow_poll_success{instance=\"$node\",source=\"postfix\"})) == 1), \"user\", \"(keine)\", \"\", \"\") or on() label_replace(vector(0) / 0, \"user\", \"keine Daten\", \"\", \"\")",
+     "legendFormat": "{{user}}",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "reduce",
+     "options": {
+      "reducers": [
+       "last"
+      ],
+      "mode": "seriesToRows",
+      "includeTimeField": false
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Last",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "renameByName": {
+       "Field": "Konto",
+       "Last": "Logins"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "custom": {
+      "align": "auto",
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Logins"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "color"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 120
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false,
+     "reducer": [
+      "sum"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 37,
+   "type": "table",
+   "title": "Ratelimit je Konto",
+   "description": "Konten/Absender, die am häufigsten ins Ratelimit laufen.",
+   "gridPos": {
+    "x": 12,
+    "y": 40,
+    "w": 6,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sort_desc(mailcow_mailflow_top_ratelimited{instance=\"$node\"}) or on() label_replace(0 * ((max(mailcow_mailflow_poll_success{instance=\"$node\",source=\"ratelimit\"})) == 1), \"user\", \"(keine)\", \"\", \"\") or on() label_replace(vector(0) / 0, \"user\", \"keine Daten\", \"\", \"\")",
+     "legendFormat": "{{user}}",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "reduce",
+     "options": {
+      "reducers": [
+       "last"
+      ],
+      "mode": "seriesToRows",
+      "includeTimeField": false
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Last",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "renameByName": {
+       "Field": "Konto",
+       "Last": "Treffer"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "orange"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "custom": {
+      "align": "auto",
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Treffer"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "color"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 120
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false,
+     "reducer": [
+      "sum"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 38,
+   "type": "table",
+   "title": "Queue (deferred) nach Absender",
+   "description": "Aktuell zurückgestellte Mails nach Absender.",
+   "gridPos": {
+    "x": 18,
+    "y": 40,
+    "w": 6,
+    "h": 7
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sort_desc(sum by (sender) (mailcow_mailq{instance=\"$node\",queue=\"deferred\"})) or on() label_replace(0 * ((max(mailcow_exporter_success{instance=\"$node\",provider=\"provider.Mailq\"})) == 1), \"sender\", \"(keine)\", \"\", \"\") or on() label_replace(vector(0) / 0, \"sender\", \"keine Daten\", \"\", \"\")",
+     "legendFormat": "{{sender}}",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "reduce",
+     "options": {
+      "reducers": [
+       "last"
+      ],
+      "mode": "seriesToRows",
+      "includeTimeField": false
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Last",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "renameByName": {
+       "Field": "Absender",
+       "Last": "Mails"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 1,
+        "color": "orange"
+       },
+       {
+        "value": 20,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "custom": {
+      "align": "auto",
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Mails"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "color"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 120
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false,
+     "reducer": [
+      "sum"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 39,
+   "type": "row",
+   "title": "Rspamd – letzte 3 Tage",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 47
+   },
+   "panels": []
+  },
+  {
+   "id": 40,
+   "type": "stat",
+   "title": "Durchgelassen",
+   "description": "Mails ohne Beanstandung.",
+   "gridPos": {
+    "x": 0,
+    "y": 48,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(increase(((mailcow_rspamd_action{instance=\"$node\",action=\"no action\"} > 0) + 0)[3d:1m]))",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 41,
+   "type": "stat",
+   "title": "Greylisting",
+   "description": "Vorläufig abgewiesen (Greylisting).",
+   "gridPos": {
+    "x": 4,
+    "y": 48,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(increase(((mailcow_rspamd_action{instance=\"$node\",action=\"greylist\"} > 0) + 0)[3d:1m]))",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "yellow"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 42,
+   "type": "stat",
+   "title": "Als Spam markiert",
+   "description": "Zugestellt, aber als Spam markiert (Junk).",
+   "gridPos": {
+    "x": 8,
+    "y": 48,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(increase(((mailcow_rspamd_action{instance=\"$node\",action=\"add header\"} > 0) + 0)[3d:1m]))",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "orange"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 43,
+   "type": "stat",
+   "title": "Abgelehnt",
+   "description": "Von Rspamd abgelehnt.",
+   "gridPos": {
+    "x": 12,
+    "y": 48,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(increase(((mailcow_rspamd_action{instance=\"$node\",action=\"reject\"} > 0) + 0)[3d:1m]))",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 44,
+   "type": "stat",
+   "title": "Ablehnungsquote",
+   "description": "Anteil abgelehnter an allen gescannten Mails.",
+   "gridPos": {
+    "x": 16,
+    "y": 48,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "100 * sum(increase(((mailcow_rspamd_action{instance=\"$node\",action=~\"reject|soft reject\"} > 0) + 0)[3d:1m])) / sum(increase(((mailcow_rspamd_scanned{instance=\"$node\"} > 0) + 0)[3d:1m]))",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 45,
+   "type": "stat",
+   "title": "Spamquote Ausgang",
+   "description": "Anteil ausgehender Mails, die Rspamd nicht als sauber bewertet hat.",
+   "gridPos": {
+    "x": 20,
+    "y": 48,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "100 * sum(mailcow_mailflow_window_scanned{instance=\"$node\",direction=\"outbound\",action!=\"no action\"}) / sum(mailcow_mailflow_window_scanned{instance=\"$node\",direction=\"outbound\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 1,
+        "color": "orange"
+       },
+       {
+        "value": 5,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 46,
+   "type": "timeseries",
+   "title": "Rspamd-Actions pro Stunde",
+   "description": "Rspamd-Entscheidungen pro Stunde (gestapelt).",
+   "gridPos": {
+    "x": 0,
+    "y": 52,
+    "w": 16,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum by (action) (increase(((mailcow_rspamd_action{instance=\"$node\"} > 0) + 0)[1h:1m]))",
+     "legendFormat": "{{action}}",
+     "instant": false,
+     "range": true,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "drawStyle": "bars",
+      "lineWidth": 2,
+      "fillOpacity": 70,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      },
+      "axisBorderShow": false,
+      "barAlignment": 0,
+      "lineInterpolation": "linear"
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "decimals": 0
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "no action"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "green"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "greylist"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "yellow"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "add header"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "rewrite subject"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "light-orange"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "soft reject"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "light-red"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "reject"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "red"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "interval": "1h"
+  },
+  {
+   "id": 47,
+   "type": "table",
+   "title": "Ausgehend nach Action",
+   "description": "Rspamd-Bewertung ausgehender Mails (authentifizierte Benutzer), letzte 3 Tage.",
+   "gridPos": {
+    "x": 16,
+    "y": 52,
+    "w": 8,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sort_desc(mailcow_mailflow_window_scanned{instance=\"$node\",direction=\"outbound\"}) or on() label_replace(0 * ((max(mailcow_mailflow_poll_success{instance=\"$node\",source=\"rspamd\"})) == 1), \"action\", \"(keine)\", \"\", \"\") or on() label_replace(vector(0) / 0, \"action\", \"keine Daten\", \"\", \"\")",
+     "legendFormat": "{{action}}",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "reduce",
+     "options": {
+      "reducers": [
+       "last"
+      ],
+      "mode": "seriesToRows",
+      "includeTimeField": false
+     }
+    },
+    {
+     "id": "sortBy",
+     "options": {
+      "sort": [
+       {
+        "field": "Last",
+        "desc": true
+       }
+      ]
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "renameByName": {
+       "Field": "Action",
+       "Last": "Mails"
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "decimals": 0,
+     "min": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "custom": {
+      "align": "auto",
+      "cellOptions": {
+       "type": "auto"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Mails"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "gauge",
+         "mode": "basic",
+         "valueDisplayMode": "color"
+        }
+       },
+       {
+        "id": "custom.width",
+        "value": 120
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "footer": {
+     "show": false,
+     "reducer": [
+      "sum"
+     ],
+     "fields": ""
+    }
+   }
+  },
+  {
+   "id": 48,
+   "type": "row",
+   "title": "System – Mail-VM",
+   "collapsed": false,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 60
+   },
+   "panels": []
+  },
+  {
+   "id": 49,
+   "type": "stat",
+   "title": "CPU-Auslastung",
+   "description": "100 % minus Idle (Icinga).",
+   "gridPos": {
+    "x": 0,
+    "y": 61,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT 100 - last(\"value\") FROM \"cpu\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'idle_time' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 70,
+        "color": "orange"
+       },
+       {
+        "value": 90,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   },
+   "timeFrom": "5m",
+   "hideTimeOverride": true
+  },
+  {
+   "id": 50,
+   "type": "stat",
+   "title": "RAM belegt",
+   "description": "100 % minus freier Speicher laut check_linux_memory (Icinga).",
+   "gridPos": {
+    "x": 4,
+    "y": 61,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT 100 - last(\"value\") FROM \"linux_memory\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'Free' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 80,
+        "color": "orange"
+       },
+       {
+        "value": 90,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   },
+   "timeFrom": "5m",
+   "hideTimeOverride": true
+  },
+  {
+   "id": 51,
+   "type": "stat",
+   "title": "Load pro Kern (5 min)",
+   "description": "Load-Average geteilt durch Anzahl CPU-Kerne.",
+   "gridPos": {
+    "x": 8,
+    "y": 61,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT last(\"value\") FROM \"load\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'scaled_load5' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "green"
+       },
+       {
+        "value": 1,
+        "color": "orange"
+       },
+       {
+        "value": 2,
+        "color": "red"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 2
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   },
+   "timeFrom": "5m",
+   "hideTimeOverride": true
+  },
+  {
+   "id": 52,
+   "type": "stat",
+   "title": "Disk / belegt",
+   "description": "Belegter Platz auf /. Für eine %-Anzeige braucht Icinga 'enable_send_thresholds = true' im InfluxdbWriter (dann wird die Gesamtgröße mitgeschrieben).",
+   "gridPos": {
+    "x": 12,
+    "y": 61,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT last(\"value\") FROM \"disk\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = '/' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   },
+   "timeFrom": "5m",
+   "hideTimeOverride": true
+  },
+  {
+   "id": 53,
+   "type": "stat",
+   "title": "Disk-Wachstum 7 Tage",
+   "description": "Zunahme des belegten Platzes auf / in 7 Tagen.",
+   "gridPos": {
+    "x": 16,
+    "y": 61,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT last(\"value\") - first(\"value\") FROM \"disk\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = '/' AND $timeFilter",
+     "rawQuery": true,
+     "resultFormat": "time_series"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   },
+   "timeFrom": "7d",
+   "hideTimeOverride": true
+  },
+  {
+   "id": 54,
+   "type": "stat",
+   "title": "Postfächer belegt",
+   "description": "Summe der Postfachgrößen (mailcow).",
+   "gridPos": {
+    "x": 20,
+    "y": 61,
+    "w": 4,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "bfcfia3l46gaob"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "refId": "A",
+     "expr": "sum(mailcow_mailbox_quota_used{instance=\"$node\"})",
+     "legendFormat": "__auto",
+     "instant": true,
+     "range": false,
+     "editorMode": "code"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "value": null,
+        "color": "blue"
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "special",
+       "options": {
+        "match": "null+nan",
+        "result": {
+         "text": "UNKNOWN",
+         "color": "purple",
+         "index": 0
+        }
+       }
+      }
+     ],
+     "noValue": "UNKNOWN",
+     "decimals": 1
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "wideLayout": true,
+    "showPercentChange": false,
+    "orientation": "auto"
+   }
+  },
+  {
+   "id": 55,
+   "type": "timeseries",
+   "title": "CPU & RAM",
+   "description": "CPU- und RAM-Auslastung in Prozent.",
+   "gridPos": {
+    "x": 0,
+    "y": 65,
+    "w": 8,
+    "h": 7
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT 100 - mean(\"value\") FROM \"cpu\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'idle_time' AND $timeFilter GROUP BY time($__interval) fill(null)",
+     "rawQuery": true,
+     "resultFormat": "time_series",
+     "alias": "CPU"
+    },
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "B",
+     "query": "SELECT 100 - mean(\"value\") FROM \"linux_memory\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = 'Free' AND $timeFilter GROUP BY time($__interval) fill(null)",
+     "rawQuery": true,
+     "resultFormat": "time_series",
+     "alias": "RAM"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "axisBorderShow": false,
+      "barAlignment": 0,
+      "lineInterpolation": "linear"
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "max": 100
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 56,
+   "type": "timeseries",
+   "title": "Load pro Kern",
+   "description": "Load-Average pro CPU-Kern.",
+   "gridPos": {
+    "x": 8,
+    "y": 65,
+    "w": 8,
+    "h": 7
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT mean(\"value\") FROM \"load\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" =~ /^scaled_load(1|5|15)$/ AND $timeFilter GROUP BY time($__interval), \"metric\" fill(null)",
+     "rawQuery": true,
+     "resultFormat": "time_series",
+     "alias": "$tag_metric"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "axisBorderShow": false,
+      "barAlignment": 0,
+      "lineInterpolation": "linear"
+     },
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 57,
+   "type": "timeseries",
+   "title": "Disk / belegt",
+   "description": "Belegter Platz auf /.",
+   "gridPos": {
+    "x": 16,
+    "y": 65,
+    "w": 8,
+    "h": 7
+   },
+   "datasource": {
+    "type": "influxdb",
+    "uid": "000000001"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "influxdb",
+      "uid": "000000001"
+     },
+     "refId": "A",
+     "query": "SELECT mean(\"value\") FROM \"disk\" WHERE \"hostname\" =~ /^$icinga_host$/ AND \"metric\" = '/' AND $timeFilter GROUP BY time($__interval) fill(null)",
+     "rawQuery": true,
+     "resultFormat": "time_series",
+     "alias": "/"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "gradientMode": "none",
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "mode": "none",
+       "group": "A"
+      },
+      "axisBorderShow": false,
+      "barAlignment": 0,
+      "lineInterpolation": "linear"
+     },
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "showLegend": true,
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "lastNotNull",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   }
+  },
+  {
+   "id": 59,
+   "type": "row",
+   "title": "Container",
+   "collapsed": true,
+   "gridPos": {
+    "h": 1,
+    "w": 24,
+    "x": 0,
+    "y": 72
+   },
+   "panels": [
+    {
+     "id": 58,
+     "type": "stat",
+     "title": "Container",
+     "description": "Status aller mailcow-Container.",
+     "gridPos": {
+      "x": 0,
+      "y": 73,
+      "w": 24,
+      "h": 6
+     },
+     "datasource": {
+      "type": "prometheus",
+      "uid": "bfcfia3l46gaob"
+     },
+     "targets": [
+      {
+       "datasource": {
+        "type": "prometheus",
+        "uid": "bfcfia3l46gaob"
+       },
+       "refId": "A",
+       "expr": "mailcow_container_running{instance=\"$node\"}",
+       "legendFormat": "{{container}}",
+       "instant": true,
+       "range": false,
+       "editorMode": "code"
+      }
+     ],
+     "fieldConfig": {
+      "defaults": {
+       "unit": "none",
+       "thresholds": {
+        "mode": "absolute",
+        "steps": [
+         {
+          "value": null,
+          "color": "red"
+         },
+         {
+          "value": 1,
+          "color": "green"
+         }
+        ]
+       },
+       "color": {
+        "mode": "thresholds"
+       },
+       "mappings": [
+        {
+         "type": "special",
+         "options": {
+          "match": "null+nan",
+          "result": {
+           "text": "UNKNOWN",
+           "color": "purple",
+           "index": 0
+          }
+         }
+        },
+        {
+         "type": "value",
+         "options": {
+          "0": {
+           "text": "DOWN",
+           "color": "red",
+           "index": 1
+          },
+          "1": {
+           "text": "UP",
+           "color": "green",
+           "index": 2
+          }
+         }
+        }
+       ],
+       "noValue": "UNKNOWN"
+      },
+      "overrides": []
+     },
+     "options": {
+      "reduceOptions": {
+       "calcs": [
+        "lastNotNull"
+       ],
+       "fields": "",
+       "values": false
+      },
+      "colorMode": "background",
+      "graphMode": "none",
+      "justifyMode": "auto",
+      "textMode": "value_and_name",
+      "wideLayout": true,
+      "showPercentChange": false,
+      "orientation": "vertical",
+      "text": {
+       "titleSize": 12,
+       "valueSize": 14
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

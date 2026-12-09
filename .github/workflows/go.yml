@@ -1,21 +1,40 @@
-name: Go
+name: Lint & Test
 
+# Called by the CI workflow (docker-image.yml) before the image is built.
 on:
-  push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-
-  build:
-    name: Build
+  lint:
+    name: Lint & vulnerability check
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - uses: actions/setup-go@v5
-      with:
-        go-version-file: go.mod
-      id: go
-    - run: make build
-    - run: CGO_ENABLED=0 go test -v ./...
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: gofmt, go vet, staticcheck
+        run: make lint
+      - name: govulncheck
+        run: make vuln
+
+  test:
+    name: Test & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Tests (with race detector)
+        run: make test
+      - name: Build
+        run: make build

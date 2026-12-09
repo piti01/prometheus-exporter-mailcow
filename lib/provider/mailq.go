@@ -33,7 +33,7 @@ func (mailq Mailq) Provide(api mailcowApi.MailcowApiClient) ([]prometheus.Collec
 	}
 
 	for _, item := range body {
-		gauge.WithLabelValues(item.QueueName, item.Sender).Inc()
+		gauge.WithLabelValues(SanitizeLabel(item.QueueName), NormalizeAddress(item.Sender)).Inc()
 	}
 
 	return []prometheus.Collector{gauge}, nil

@@ -1,0 +1,7 @@
+.git
+.github
+.readme
+bin
+grafana
+*.md
+!README.md

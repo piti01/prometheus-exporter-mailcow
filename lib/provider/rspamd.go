@@ -57,7 +57,7 @@ func (rspamd Rspamd) extractActions(host string, stats RspamdResponse) prometheu
 	}, []string{"action"})
 
 	for action, number := range stats.Actions {
-		gauge.WithLabelValues(action).Set(float64(number))
+		gauge.WithLabelValues(SanitizeLabel(action)).Set(float64(number))
 	}
 
 	return gauge
@@ -70,7 +70,7 @@ func (rspamd Rspamd) extractFuzzyHashes(host string, stats RspamdResponse) prome
 	}, []string{"action"})
 
 	for action, number := range stats.FuzzyHashes {
-		gauge.WithLabelValues(action).Set(float64(number))
+		gauge.WithLabelValues(SanitizeLabel(action)).Set(float64(number))
 	}
 
 	return gauge
@@ -117,6 +117,12 @@ func (rspamd Rspamd) extractChunks(host string, stats RspamdResponse) prometheus
 func (rspamd Rspamd) Provide(api mailcowApi.MailcowApiClient) ([]prometheus.Collector, error) {
 	body := RspamdResponse{}
 	err := api.Get("api/v1/get/logs/rspamd-stats", &body)
+	if err != nil {
+		// Do not expose zeros on failure: these values are cumulative, and a
+		// drop to 0 is interpreted as a counter reset by increase()/rate(),
+		// which then counts the full total a second time.
+		return []prometheus.Collector{}, err
+	}
 
 	collectors := []prometheus.Collector{
 		rspamd.simpleGauge(api.Host, "mailcow_rspamd_scanned", body.Scanned),

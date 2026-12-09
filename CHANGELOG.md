@@ -10,6 +10,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+* New `MailFlow` provider: background polling of the postfix log, rspamd history and ratelimit log with
+  counters and a sliding window (default 72h) for deliveries (sent/bounced/deferred/expired, inbound/outbound),
+  rspamd actions per direction, SMTP rejects, SMTP AUTH failures and logins, ratelimit hits and top-K lists of
+  senders, recipients and accounts (incl. accounts with many distinct login IPs). Addresses can be masked or
+  reduced to the domain (`MAILCOW_EXPORTER_MAILFLOW_ADDRESS_MODE`).
+* `MAILCOW_EXPORTER_SECURITY_ALLOW_QUERY_TOKEN=0` to only accept the token via `Authorization: Bearer`.
+* Optional HTTPS listener (`--tls-cert`, `--tls-key`).
+
+### Security
+* API key and token are no longer written to the log (startup config, usage hint, failed authentication).
+* Failed authentication no longer echoes the provided token; tokens are compared in constant time.
+* The API client no longer follows redirects to other hosts or from HTTPS to HTTP (the `X-Api-Key` header was
+  forwarded to the redirect target before), enforces TLS >= 1.2, a 30 s timeout and a 64 MiB response limit,
+  and truncates response bodies in error messages.
+* Label values from mail data are sanitized; invalid UTF-8 in a sender/recipient address could previously make
+  scrapes fail.
+* HTTP server with read/write timeouts, header size limit, GET/HEAD only; scrapes are serialized.
+* Docker image runs as an unprivileged user and is based on `scratch` (no OS packages).
+* Built with Go 1.27 (`toolchain go1.27.4`); Go 1.23 has been out of support since August 2025.
+* CI runs `gofmt`, `go vet`, `staticcheck`, `govulncheck` and the tests before the image is built; images are
+  pushed to the registry of the repository itself (works for forks), with SBOM and provenance. Dependabot enabled.
+
+### Fixed
+* The Rspamd provider exposed all values as 0 when the API call failed. Because these values are cumulative,
+  `increase()`/`rate()` treated the drop as a counter reset and counted the whole total again.
+
+### Changed
+* Recipient/sender labels of `mailcow_quarantine_*` and `mailcow_mailq` are lower-cased; an empty sender is `<>`.
+
 ## [2.1.0] - 2025-11-27
 ### Added
 * It is now possible to only collect a subset of metrics by using `MAILCOW_EXPORTER_ACTIVE_PROVIDERS` / `--providers`.

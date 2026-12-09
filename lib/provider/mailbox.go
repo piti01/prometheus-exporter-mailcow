@@ -67,10 +67,10 @@ func (mailbox Mailbox) Provide(api mailcowApi.MailcowApiClient) ([]prometheus.Co
 			return collectors, err
 		}
 
-		lastLogin.WithLabelValues(m.Username).Set(valueLastImapLogin)
-		quotaAllowed.WithLabelValues(m.Username).Set(valueQuota)
-		quotaUsed.WithLabelValues(m.Username).Set(valueQuotaUsed)
-		messages.WithLabelValues(m.Username).Set(valueMessages)
+		lastLogin.WithLabelValues(SanitizeLabel(m.Username)).Set(valueLastImapLogin)
+		quotaAllowed.WithLabelValues(SanitizeLabel(m.Username)).Set(valueQuota)
+		quotaUsed.WithLabelValues(SanitizeLabel(m.Username)).Set(valueQuotaUsed)
+		messages.WithLabelValues(SanitizeLabel(m.Username)).Set(valueMessages)
 	}
 
 	return collectors, nil
