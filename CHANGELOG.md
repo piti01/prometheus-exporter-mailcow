@@ -30,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scrapes fail.
 * HTTP server with read/write timeouts, header size limit, GET/HEAD only; scrapes are serialized.
 * Docker image runs as an unprivileged user and is based on `scratch` (no OS packages).
+* `github.com/klauspost/compress` updated to v1.20.2 (GO-2026-6865, panic on two-block frames); the minimum Go version
+  of the module is now 1.25 as required by that release.
 * Built with Go 1.27 (`toolchain go1.27.4`); Go 1.23 has been out of support since August 2025.
 * CI runs `gofmt`, `go vet`, `staticcheck`, `govulncheck` and the tests before the image is built; images are
   pushed to the registry of the repository itself (works for forks), with SBOM and provenance. Dependabot enabled.
